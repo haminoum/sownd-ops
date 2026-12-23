@@ -16,7 +16,7 @@ CREATE TEMP VIEW ns AS SELECT oid FROM pg_catalog.pg_namespace WHERE nspname IN 
 SELECT 'schema', n.nspname, pg_temp.acl(n.nspacl) FROM pg_catalog.pg_namespace n WHERE n.oid IN (SELECT oid FROM ns) ORDER BY 2;
 SELECT 'extension', extname, extnamespace::regnamespace FROM pg_catalog.pg_extension ORDER BY 2;
 SELECT 'relation', oid::regclass, relkind, relowner::regrole, relrowsecurity, relforcerowsecurity, reloptions,
-  pg_temp.acl(coalesce(relacl, pg_catalog.acldefault(CASE relkind WHEN 'S' THEN 'S' ELSE 'r' END::"char", relowner)))
+  pg_temp.acl(coalesce(relacl, pg_catalog.acldefault(CASE relkind WHEN 'S' THEN 's' ELSE 'r' END::"char", relowner)))
 FROM pg_catalog.pg_class WHERE relnamespace IN (SELECT oid FROM ns) AND relkind IN ('r', 'v', 'm', 'S', 'p', 'f') ORDER BY oid::regclass::text;
 SELECT 'column', a.attrelid::regclass, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod), a.attnotnull, a.attgenerated, a.attidentity,
   md5(pg_catalog.pg_get_expr(d.adbin, d.adrelid)), pg_temp.acl(a.attacl)

@@ -8,7 +8,9 @@ import sys
 
 DROP = ("CREATE SCHEMA public;", "ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin ")
 in_copy = False
-with open(sys.argv[1], "w") as main, open(sys.argv[2], "w") as webhooks:
+# Python would otherwise rewrite carriage returns inside functions and checks.
+sys.stdin.reconfigure(encoding="utf-8", newline="\n")
+with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as main, open(sys.argv[2], "w", encoding="utf-8", newline="\n") as webhooks:
     for line in sys.stdin:
         if in_copy:
             in_copy = line != "\\.\n"
