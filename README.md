@@ -5,9 +5,11 @@ repos' Actions minutes are used up.
 
 ## Database backup
 
-Weekly `pg_dump` of the SOWND production database, Sundays 05:00 UTC.
+Daily `pg_dump` of the SOWND production database, 01:17 UTC (GitHub often
+starts it hours late).
 
-- Retention: objects older than 30 days are deleted at the end of each run.
+- Retention: daily backups for 30 days, plus the first of each month under
+  `monthly/` for 12 months.
 - Scope: the `public` schema. Supabase-managed schemas (`auth`, `storage`,
   `vault`, ...) are excluded.
 
