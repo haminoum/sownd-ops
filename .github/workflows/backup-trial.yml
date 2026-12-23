@@ -1,0 +1,55 @@
+name: Restorable backup trial
+
+# Runs only on this branch, beside the daily backup, and writes under trial/.
+on:
+  push:
+    branches: [trial-restorable-backup]
+    paths: ['backup/**', '.github/workflows/backup-trial.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-trial
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Install PostgreSQL client 17
+        run: |
+          wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/pgdg.gpg
+          sudo sh -c 'echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+          PSQL: /usr/lib/postgresql/17/bin/psql
+        run: |
+          backup/dump.sh /tmp/dump
+          gzip -9 /tmp/dump/*
+
+      - name: Upload under trial/
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+        run: |
+          for file in /tmp/dump/*.gz; do
+            key="trial/$GITHUB_RUN_ID/$(basename "$file")"
+            aws s3 cp "$file" "s3://$R2_BUCKET_NAME/$key" --endpoint-url "$R2_ENDPOINT" --no-progress > /dev/null
+            size=$(aws s3api head-object --bucket "$R2_BUCKET_NAME" --key "$key" --endpoint-url "$R2_ENDPOINT" --query ContentLength --output text)
+            [ "$size" = "$(stat -c %s "$file")" ] || { echo "::error::an uploaded file has the wrong size"; exit 1; }
+          done
+
+      - name: Remove temporary files
+        if: always()
+        run: rm -rf /tmp/dump
