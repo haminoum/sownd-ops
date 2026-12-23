@@ -13,6 +13,13 @@ starts it hours late).
 - Scope: the `public` schema. Supabase-managed schemas (`auth`, `storage`,
   `vault`, ...) are excluded.
 
+## Missing-backup check
+
+`backup-watch/` is a Cloudflare Worker, so it still speaks up when GitHub never
+starts the backup. At 08:00 and 20:00 UTC it reads the newest full dump in
+storage and opens a Sentry issue, which reaches Telegram, when that dump is 40
+hours old or more. Deploy with `npx wrangler deploy` in that folder.
+
 ## Certificate expiry
 
 Weekly check, Mondays 09:00 UTC, that the certificate serving the press kit

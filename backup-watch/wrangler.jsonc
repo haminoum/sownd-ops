@@ -1,0 +1,17 @@
+{
+  "name": "backup-watch",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  // 08:00 and 20:00 UTC.
+  "triggers": { "crons": ["0 8,20 * * *"] },
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "sownd-supabase-backup" }],
+  "vars": {
+    // GitHub has started the job up to 15 hours late, so two good runs can be
+    // well over 24 hours apart.
+    "MAX_AGE_HOURS": "40",
+    // Public by design: it can only send events, as the one in the web app's bundle.
+    "SENTRY_DSN": "https://ce2947d139cbc1a938502987da66c11d@o4509792370294784.ingest.de.sentry.io/4510824748548176"
+  }
+}
