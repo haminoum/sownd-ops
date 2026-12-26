@@ -20,6 +20,16 @@ starts the backup. At 08:00 and 20:00 UTC it reads the newest full dump in
 storage and opens a Sentry issue, which reaches Telegram, when that dump is 40
 hours old or more. Deploy with `npx wrangler deploy` in that folder.
 
+## Down or slow check
+
+`site-watch/` is a Cloudflare Worker. Every 5 minutes it opens the website, the
+web app and the creator app, and asks the database for the time. Every 30
+minutes it also opens the two `/api/health` pages. A check that fails or is slow
+4 times in a row, a minute apart, opens a Sentry issue, which reaches Telegram,
+at most once per clock hour per check. It replaced BetterStack, which had been
+paused since November 2026. Deploy with `npx wrangler deploy` in that folder;
+it needs the secret `SUPABASE_ANON_KEY`.
+
 ## Certificate expiry
 
 Weekly check, Mondays 09:00 UTC, that the certificate serving the press kit
