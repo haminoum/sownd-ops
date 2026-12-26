@@ -19,10 +19,15 @@ const FULL = [
   { name: 'web app health check', url: 'https://app.sownd.studio/api/health', slowMs: 60_000 },
 ]
 
+// Submits a booking to the monitoring artist and accepts it. It emails nobody
+// and deletes its own bookings after a day.
+const BOOKING = [{ name: 'booking test', url: 'https://www.sownd.studio/api/health/e2e/booking', slowMs: 60_000 }]
+
 export default {
   async scheduled(controller, env) {
     const at = new Date(controller.scheduledTime)
-    const checks = at.getUTCMinutes() % 30 === 12 ? [...LIGHT, ...FULL] : LIGHT
+    const minute = at.getUTCMinutes()
+    const checks = [...LIGHT, ...(minute % 30 === 12 ? FULL : []), ...(minute === 27 ? BOOKING : [])]
     const results = await Promise.allSettled(checks.map(async check => {
       const problem = await findProblem(check, env)
       if (problem) await report(env, check.name, problem, at)
@@ -69,7 +74,9 @@ async function tryOnce({ name, url, slowMs, key }, env) {
 
 function failingChecks(body) {
   try {
-    return Object.entries(JSON.parse(body).checks)
+    const { checks, healthy } = JSON.parse(body)
+    if (!checks) return healthy === false ? 'it failed' : ''
+    return Object.entries(checks)
       .filter(([, check]) => !check.healthy)
       .map(([name]) => `${name} is failing`)
       .join(', ')
