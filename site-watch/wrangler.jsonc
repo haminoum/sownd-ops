@@ -10,5 +10,5 @@
     // Public by design: it can only send events, as the one in the web app's bundle.
     "SENTRY_DSN": "https://ce2947d139cbc1a938502987da66c11d@o4509792370294784.ingest.de.sentry.io/4510824748548176"
   }
-  // Secret: SUPABASE_ANON_KEY
+  // Secrets: SUPABASE_ANON_KEY, MONITORING_SECRET
 }

@@ -25,11 +25,12 @@ hours old or more. Deploy with `npx wrangler deploy` in that folder.
 `site-watch/` is a Cloudflare Worker. Every 5 minutes it opens the website, the
 web app and the creator app, and asks the database for the time. Every 30
 minutes it also opens the two `/api/health` pages, and once an hour it runs the
-website's booking test, `/api/health/e2e/booking`. A check that fails or is slow
+website's booking test, `/api/health/e2e/booking`, and the web app's portal test,
+`/api/health/e2e/portal`. A check that fails or is slow
 4 times in a row, a minute apart, opens a Sentry issue, which reaches Telegram,
 at most once per clock hour per check. It replaced BetterStack, which had been
 paused since November 2026. Deploy with `npx wrangler deploy` in that folder;
-it needs the secret `SUPABASE_ANON_KEY`.
+it needs the secrets `SUPABASE_ANON_KEY` and `MONITORING_SECRET` (the web app's).
 
 ## Certificate expiry
 

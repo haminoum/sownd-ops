@@ -9,7 +9,7 @@ const LIGHT = [
   { name: 'creator app', url: 'https://creator.sownd.studio/signin', slowMs: 8_000 },
   // Normally a quarter of a second. Reads no table, so a slow answer means the
   // database itself is struggling.
-  { name: 'database', url: 'https://nzromtxtymfrjtorcfyk.supabase.co/rest/v1/rpc/get_server_time', slowMs: 3_000, key: true },
+  { name: 'database', url: 'https://nzromtxtymfrjtorcfyk.supabase.co/rest/v1/rpc/get_server_time', slowMs: 3_000, headers: env => ({ apikey: env.SUPABASE_ANON_KEY }) },
 ]
 
 // Each of these runs many queries. Every 10 minutes was once enough to cause
@@ -23,11 +23,20 @@ const FULL = [
 // and deletes its own bookings after a day.
 const BOOKING = [{ name: 'booking test', url: 'https://www.sownd.studio/api/health/e2e/booking', slowMs: 60_000 }]
 
+const PORTAL = [
+  {
+    name: 'booking portal test',
+    url: 'https://app.sownd.studio/api/health/e2e/portal',
+    slowMs: 60_000,
+    headers: env => ({ Authorization: `Bearer ${env.MONITORING_SECRET}` }),
+  },
+]
+
 export default {
   async scheduled(controller, env) {
     const at = new Date(controller.scheduledTime)
     const minute = at.getUTCMinutes()
-    const checks = [...LIGHT, ...(minute % 30 === 12 ? FULL : []), ...(minute === 27 ? BOOKING : [])]
+    const checks = [...LIGHT, ...(minute % 30 === 12 ? FULL : []), ...(minute === 27 ? BOOKING : []), ...(minute === 57 ? PORTAL : [])]
     const results = await Promise.allSettled(checks.map(async check => {
       const problem = await findProblem(check, env)
       if (problem) await report(env, check.name, problem, at)
@@ -49,12 +58,12 @@ export async function findProblem(check, env, pauseMs = PAUSE_MS) {
   return problem
 }
 
-async function tryOnce({ name, url, slowMs, key }, env) {
+async function tryOnce({ name, url, slowMs, headers }, env) {
   const started = Date.now()
   let response, body
   try {
     response = await fetch(url, {
-      headers: { 'User-Agent': 'sownd-site-watch', ...(key && { apikey: env.SUPABASE_ANON_KEY }) },
+      headers: { 'User-Agent': 'sownd-site-watch', ...headers?.(env) },
       signal: AbortSignal.timeout(Math.max(slowMs, 20_000)),
       cache: 'no-store',
     })
